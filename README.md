@@ -4,7 +4,8 @@ API de gestion de tâches (Node.js, Express) fournie pour le projet DevOps en bi
 L'application est complète et testée : votre travail porte uniquement sur le pipeline CI/CD
 et sur la façon de travailler à deux avec GitHub.
 
-> Remplacez cette ligne par les noms du binôme et le badge de statut du pipeline.
+> Remy BONCHE & Mathieu HUYNH KIM LINH
+> ![CI/CD](https://github.com/armored373/devops-projet/actions/workflows/ci-cd.yml/badge.svg?branch=main)
 
 ## Démarrer
 
