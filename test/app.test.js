@@ -123,3 +123,10 @@ const res = await sendJson('POST', '/tasks', { title: 'Bizarre', priority:
 assert.strictEqual(res.status, 400);
 });
 
+test('GET /stats reste à jour après un ajout', async () => {
+  const avant = await (await fetch(`${baseUrl}/stats`)).json();
+  await sendJson('POST', '/tasks', { title: 'Nouvelle tâche' });
+  const apres = await (await fetch(`${baseUrl}/stats`)).json();
+  assert.strictEqual(apres.total, avant.total + 1);
+});
+
