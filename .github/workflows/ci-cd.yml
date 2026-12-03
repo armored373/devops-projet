@@ -88,6 +88,15 @@ jobs:
           cat "$APP_DIR/app.log"
           exit 1
 
+      - name: Test de fumée fonctionnel
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "http://localhost:$APP_PORT/tasks" \
+            -H 'Content-Type: application/json' -d '{"title":"Fumee staging"}')
+          echo "POST /tasks : $code"
+          test "$code" = "201"
+          curl -fsS "http://localhost:$APP_PORT/tasks/1" | grep -q "Fumee staging"
+          echo "Tâche créée puis relue avec succès"
+
   deploy-production:
     needs: deploy-staging
     runs-on: self-hosted
