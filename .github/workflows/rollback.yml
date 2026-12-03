@@ -1,0 +1,57 @@
+name: Rollback production
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version saine à restaurer (ex: v1.0.12)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  rollback:
+    runs-on: self-hosted
+    environment: production
+    env:
+      APP_DIR: /tmp/devops-projet/production
+      APP_PORT: 3002
+    steps:
+      - name: Récupérer la version demandée
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.version }}
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Installer les dépendances de production
+        run: npm ci --omit=dev
+
+      - name: Redéployer la version en production
+        run: |
+          COMMIT_SHA=$(git rev-parse HEAD)
+          pkill -f "$APP_DIR/src/server.js" || true
+          rm -rf "$APP_DIR" && mkdir -p "$APP_DIR"
+          cp -r src package.json package-lock.json node_modules "$APP_DIR/"
+          RUNNER_TRACKING_ID="" PORT=$APP_PORT APP_VERSION=$COMMIT_SHA \
+            nohup node "$APP_DIR/src/server.js" > "$APP_DIR/app.log" 2>&1 &
+
+      - name: Test de fumée (lecture seule)
+        run: |
+          COMMIT_SHA=$(git rev-parse HEAD)
+          for i in $(seq 1 10); do
+            if curl -fsS "http://localhost:$APP_PORT/health" && curl -fsS "http://localhost:$APP_PORT/" | grep -q "$COMMIT_SHA"; then
+              echo "Rollback réussi vers ${{ inputs.version }} ($COMMIT_SHA)"
+              exit 0
+            fi
+            echo "Pas encore prêt, nouvel essai dans 3 s ($i/10)"
+            sleep 3
+          done
+          cat "$APP_DIR/app.log"
+          exit 1
