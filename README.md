@@ -4,8 +4,37 @@ API de gestion de tâches (Node.js, Express) fournie pour le projet DevOps en bi
 L'application est complète et testée : votre travail porte uniquement sur le pipeline CI/CD
 et sur la façon de travailler à deux avec GitHub.
 
-> Remy BONCHE & Mathieu HUYNH KIM LINH
-> ![CI/CD](https://github.com/armored373/devops-projet/actions/workflows/ci-cd.yml/badge.svg?branch=main)
+![CI/CD](https://github.com/armored373/devops-projet/actions/workflows/ci-cd.yml/badge.svg?branch=main)
+
+**Binôme :** Remy BONCHE ([@armored373](https://github.com/armored373)) et Mathieu HUYNH KIM LINH ([@nomosv](https://github.com/nomosv))
+
+## Pipeline CI/CD
+
+Le workflow `.github/workflows/ci-cd.yml` se lance à chaque pull request vers `main` et à chaque fusion sur `main`.
+
+| Job | Rôle | Où |
+| --- | --- | --- |
+| `ci` | Lint et tests en parallèle sur Node.js 22 et 24 (matrice). Échoue si la couverture des lignes est inférieure à 80 %. Construit et publie l'artefact `app.zip` (une seule fois, sur Node 24). | GitHub (ubuntu-latest) |
+| `deploy-staging` | Déploie automatiquement sur le port 3001, puis test de fumée : `/health`, commit déployé, création puis lecture d'une tâche. | Runner auto-hébergé |
+| `deploy-production` | Déploie sur le port 3002 après approbation, puis test de fumée en lecture seule. | Runner auto-hébergé |
+| `release` | Crée une release GitHub numérotée `v1.0.N` après chaque mise en production réussie. | GitHub (ubuntu-latest) |
+
+Le workflow `.github/workflows/rollback.yml`, lancé à la main, reconstruit une ancienne release et la remet en production, après approbation.
+
+## Environnements
+
+| Environnement | Port | Déploiement |
+| --- | --- | --- |
+| `staging` | 3001 | Automatique après chaque fusion sur `main` |
+| `production` | 3002 | Approbation obligatoire de l'autre membre (*Prevent self-review*) |
+
+## Règles de travail
+
+- Aucun push direct sur `main` : tout passe par une pull request.
+- Chaque PR doit être approuvée par l'autre membre (une approbation requise).
+- Les checks `ci (22)` et `ci (24)` doivent être verts pour pouvoir fusionner.
+- Une issue par mission ou livraison, fermée par la PR (`Closes #N`).
+- Dependabot propose chaque semaine les mises à jour npm et GitHub Actions. Ses PR suivent les mêmes règles.
 
 ## Démarrer
 
